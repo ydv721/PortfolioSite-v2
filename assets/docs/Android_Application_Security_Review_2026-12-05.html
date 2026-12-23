@@ -1,0 +1,81 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="description" content="Android 저장소 접근 제어 분석과 Unity 게임 데이터 이식·바이너리 분석 (2026.12.05)">
+<title>Android 애플리케이션 보안 진단 보고서 | Yang Dabin</title>
+<style>
+:root{color-scheme:light;--ink:#193851;--blue:#246cb3;--muted:#566c7c;--line:#d9e6ef;--bg:#f2f7fb}
+*{box-sizing:border-box}html{scroll-behavior:smooth}body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.8 "Pretendard","Noto Sans KR","Malgun Gothic",Arial,sans-serif;letter-spacing:-.015em}
+a{color:var(--blue)}.shell{max-width:870px;margin:auto;padding:0 24px}.top{padding:22px 0;border-bottom:1px solid var(--line);background:rgba(255,255,255,.9)}.top .shell{display:flex;align-items:center;justify-content:space-between;gap:18px}.top a{color:var(--ink);font-weight:750;text-decoration:none}.top span{font-size:12px;letter-spacing:.12em;color:var(--blue);font-weight:800}.actions{display:flex;align-items:center;gap:12px}.actions button{background:var(--ink);border:0;border-radius:10px;color:#fff;padding:10px 15px;font:inherit;font-size:13px;cursor:pointer}
+article{background:#fff;border:1px solid var(--line);border-radius:24px;margin:32px auto 64px;padding:clamp(26px,5vw,58px);box-shadow:0 20px 70px #183c5810}
+.kicker{color:var(--blue);font-size:12px;letter-spacing:.14em;font-weight:850;margin:0 0 8px}.lead-title{font-size:clamp(25px,4.2vw,36px);line-height:1.35;letter-spacing:-.05em;margin:0 0 10px}.subtitle{font-size:16px;color:var(--muted);margin:0 0 26px}
+.meta{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;margin-bottom:34px}.meta div{padding:13px 16px;border:1px solid var(--line);border-radius:12px;background:#f8fbfd}.meta strong{display:block;font-size:12px;color:var(--blue);margin-bottom:2px}.meta span{font-size:14px}
+h2{font-size:21px;border-bottom:1px solid var(--line);padding:0 0 9px;margin:38px 0 16px;letter-spacing:-.035em}h3{font-size:17px;margin:22px 0 7px}p{margin:10px 0;color:#354d60}ul,ol{padding-left:24px;color:#354d60;margin:12px 0}li{margin:6px 0}code{font-family:ui-monospace,Consolas,monospace;font-size:.88em;background:#eef5fa;padding:2px 5px;border-radius:4px;overflow-wrap:anywhere}
+table{width:100%;border-collapse:collapse;font-size:13px;margin:18px 0}td,th{text-align:left;border-bottom:1px solid var(--line);padding:10px 9px}th{color:var(--blue);font-weight:750;background:#f6fafd}.table-wrap{overflow-x:auto}
+.note{background:#f2f8fc;border-left:3px solid var(--blue);padding:17px 21px;border-radius:0 12px 12px 0;margin:20px 0;color:#305572}.mini{font-size:13px;color:var(--muted)}.foot{font-size:13px;color:var(--muted);text-align:center;padding-bottom:26px}
+@media(max-width:600px){.shell{padding:0 14px}.top .shell{flex-wrap:wrap}.top .actions{margin-left:auto}.meta{grid-template-columns:1fr}article{margin-top:12px;border-radius:15px;padding:25px 20px}table{font-size:12px}}
+@media print{@page{size:A4;margin:16mm}body{background:#fff;font-size:11pt}.top,.foot{display:none}article{box-shadow:none;border:0;border-radius:0;max-width:none;margin:0;padding:0}h2,h3,.table-wrap,.note{break-inside:avoid}.meta{break-inside:avoid}a{color:#24384a;text-decoration:none}}
+</style>
+</head>
+<body>
+<header class="top"><div class="shell"><a href="../../index.html#featured">Yang Dabin · Portfolio</a><div class="actions"><span>RESEARCH / 2026.12.05</span><button type="button" onclick="window.print()">인쇄 · PDF 저장</button></div></div></header>
+<main class="shell"><article>
+<p class="kicker">MOBILE APPLICATION SECURITY REVIEW</p>
+<h1 class="lead-title">안드로이드 애플리케이션 보안 진단 보고서</h1>
+<p class="subtitle">Android 저장소 접근 제어 분석과 Unity 게임 데이터 이식·바이너리 분석</p>
+<div class="meta">
+  <div><strong>작성일</strong><span>2026년 12월 5일</span></div>
+  <div><strong>진단 대상</strong><span>Unity 기반 Android 오프라인 게임</span></div>
+  <div><strong>분석 기기</strong><span>Galaxy S22+ → Galaxy Tab S6 Lite</span></div>
+  <div><strong>분석 도구</strong><span>AssetStudio · Shizuku · zArchiver · PowerShell</span></div>
+</div>
+<h2>1. 분석 개요</h2>
+<p>서비스 종료로 공식적인 기기 간 계정 이전 기능을 사용할 수 없는 Unity 기반 Android 오프라인 게임의 리소스와 로컬 데이터를 분석했다. 기존 스마트폰에 보관된 로컬 데이터를 Android 태블릿으로 이전하여 게임 계정과 진행 상태가 복원되는지 확인하고, 파일 구조와 바이너리 차이를 비교했다.</p>
+<p>주요 조사 경로는 <code>/Android/data/jp.co.koeitecmo.zone</code>이다. Unity 리소스 추출부터 Android 저장소 정책 조사, ADB 권한 위임을 이용한 파일 작업, 기기 간 상태 복원, SHA-256 및 바이너리 비교까지 순서대로 진행했다.</p>
+<h2>2. Unity 리소스와 패키지 분석</h2>
+<p>기존 스마트폰의 Unity Bundle 파일을 PC로 옮겨 <strong>AssetStudio</strong>로 이미지·일러스트·캐릭터 음성 리소스를 분석하고 추출했다. 파일 명명 규칙을 검토하면서 인덱스 21·22의 결번을 확인했고, 시나리오 스크립트 및 클라이언트 처리 로직을 조사했다.</p>
+<p>패키지의 <code>files</code> 하위에는 <code>bundles</code>, <code>com.unity.addressables</code>, <code>fc</code>, <code>il2cpp</code>, <code>local</code>, <code>Unity</code>, <code>regist</code> 등의 디렉터리가 있었고, <code>local</code>에서 <code>offline_*</code> 파일을 확인했다.</p>
+<h2>3. Android 저장소 접근 제한</h2>
+<p>일반 파일 관리자에서 <code>/Android/data</code> 경로의 파일 복사와 붙여넣기가 제한되어, Android 11의 <strong>Scoped Storage</strong>와 <strong>Storage Access Framework</strong>가 허용하는 범위를 검토했다. Android 저장소 정책은 다른 앱의 전용 외부 저장소 접근을 제한한다.</p>
+<p>이후 Shizuku를 ADB 수준의 권한 위임 방식으로 실행하고 zArchiver와 연동해 필요한 파일 작업을 수행했다. 이 과정은 권한을 위임받은 도구를 이용한 로컬 데이터 이전이며, 일반 앱의 무단 접근이나 Android 플랫폼 취약점 악용을 입증하는 사례는 아니다.</p>
+<h2>4. 기기 간 데이터 이식 및 복원 확인</h2>
+<p>신규 Galaxy Tab S6 Lite에 게임 APK를 설치해 초기 환경을 구성한 뒤, Galaxy S22+에서 확보한 기존 로컬 데이터 폴더를 동일한 게임 경로에 적용했다. 이후 게임을 실행해 기존 계정과 진행 상태가 복원된 것을 확인했다.</p>
+<div class="note">복원 확인 기록: <strong>프로필 랭크 98</strong>, <strong>Normal 252/252</strong>, <strong>Hard 104/104</strong>.</div>
+<h2>5. 로컬 데이터 바이너리 비교</h2>
+<p>기존 스마트폰 자료와 신규 태블릿 자료에서 동일한 파일명에 대응하는 <code>offline_*</code> 파일 <strong>9쌍</strong>을 비교했다. 이 중 <strong>8쌍</strong>에서 크기 차이를 확인했고, <code>offline_flag</code>는 양쪽 모두 160 B였다.</p>
+<div class="table-wrap"><table><thead><tr><th>파일</th><th>S22+ (B)</th><th>Tab S6 Lite (B)</th><th>차이 (B)</th></tr></thead><tbody>
+<tr><td>offline_acv</td><td>30,416</td><td>30,688</td><td>+272</td></tr>
+<tr><td>offline_card1</td><td>224</td><td>8,144</td><td>+7,920</td></tr>
+<tr><td>offline_card4</td><td>224</td><td>1,648</td><td>+1,424</td></tr>
+<tr><td>offline_flag</td><td>160</td><td>160</td><td>0</td></tr>
+<tr><td>offline_login</td><td>1,184</td><td>1,168</td><td>−16</td></tr>
+<tr><td>offline_refund</td><td>224</td><td>240</td><td>+16</td></tr>
+<tr><td>offline_story</td><td>3,184</td><td>227,456</td><td>+224,272</td></tr>
+<tr><td>offline_trust</td><td>52,416</td><td>52,448</td><td>+32</td></tr>
+<tr><td>offline_userdata</td><td>720</td><td>2,832</td><td>+2,112</td></tr>
+</tbody></table></div>
+<p><code>offline_userdata</code>의 Shannon entropy는 기존 기기 자료에서 <strong>7.7202 bits/byte</strong>, 신규 태블릿 자료에서 <strong>7.9164 bits/byte</strong>였다. 바이트 분포의 차이를 수치로 비교한 것으로, 이 값만으로 암호화 방식이나 보안 취약점을 단정할 수는 없다.</p>
+<h2>6. SHA-256 및 블록 비교</h2>
+<p><code>offline_flag</code> 두 파일은 모두 160 B였으나 SHA-256 해시가 서로 달랐다. 크기가 같더라도 내용은 동일하지 않음을 확인한 뒤, 각 파일을 <strong>16 B</strong> 단위로 나누어 같은 위치의 블록 10개 및 전체 교차 블록 100쌍을 비교했다.</p>
+<p>한편 <code>unity.ver</code>, <code>global-metadata.dat</code>, <code>Ionic.Zip.dll-resources.dat</code>, <code>mscorlib.dll-resources.dat</code>, Unity Analytics 설정 파일은 두 자료의 동일 상대 경로에서 SHA-256이 일치했다.</p>
+<h2>7. 결과와 해석의 범위</h2>
+<ul><li>Unity AssetBundle의 리소스 배치와 클라이언트 데이터 구조를 분석했다.</li>
+<li>Android 저장소 접근 제약을 조사하고, ADB 권한 위임을 이용해 로컬 파일 작업을 수행했다.</li>
+<li>기기 간 기존 계정과 게임 상태 복원 결과를 확인했다.</li>
+<li>로컬 데이터 9쌍의 크기·해시·엔트로피·바이너리 블록을 비교했다.</li></ul>
+<div class="note"><strong>보안 판단:</strong> 본 기록은 로컬 파일 접근 정책과 데이터 이식 과정의 기술 사례 분석이다. 일반 앱에 의한 무단 접근, 무결성 검증 우회 또는 플랫폼 자체의 취약점은 입증하지 않았으므로 취약점 위험도를 부여하지 않는다.</div>
+<h2>참고 자료</h2>
+<ol class="mini">
+<li><a href="https://developer.android.com/about/versions/11/privacy/storage" target="_blank" rel="noopener">Android Developers — Storage updates in Android 11</a></li>
+<li><a href="https://shizuku.rikka.app/introduction/" target="_blank" rel="noopener">Shizuku — Introduction</a></li>
+<li>H. D. Menéndez et al., “The arms race: Adversarial search defeats entropy used to detect malware,” Expert Systems with Applications, 2019.</li>
+<li>OWASP MASVS v2.0.0 Release, 2023.</li>
+<li><a href="https://developer.android.com/privacy-and-security/risks/sensitive-data-external-storage" target="_blank" rel="noopener">Android Developers — Sensitive Data Stored in External Storage</a></li>
+<li>양다빈, 「서비스 종료 Unity 게임의 로컬 데이터 이식과 상태 복원 분석」, 2026.10.03.</li>
+</ol>
+<p class="mini">이 웹페이지는 2026.12.05에 작성한 7쪽짜리 Android 애플리케이션 보안 진단 보고서의 핵심 내용을 웹 열람용으로 정리한 버전이야. 원본의 증적 캡처와 전체 페이지 구성이 동일한 PDF 복제본은 아니야.</p>
+</article></main><footer class="foot">Yang Dabin · Mobile Application Security Review · 2026.12.05</footer>
+</body>
+</html>

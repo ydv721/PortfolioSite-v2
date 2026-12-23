@@ -66,6 +66,7 @@ img{display:block;max-width:100%}
 .hero h1{font-size:clamp(3.05rem,6.8vw,5.55rem);line-height:.92;letter-spacing:-.065em;margin:10px 0 26px;color:var(--navy)}
 .hero-statement{font-size:clamp(1.72rem,3.25vw,2.9rem);line-height:1.28;letter-spacing:-.045em;margin:0;color:var(--navy);font-weight:700;max-width:none}
 .hero-statement strong{color:var(--blue)}
+.hero-accent{color:var(--blue);font-weight:800}
 .hero-line{display:block;white-space:nowrap}
 .hero-sub{max-width:680px;color:var(--muted);margin:24px 0 0;font-size:1.02rem}
 .hero-actions{display:flex;gap:12px;margin-top:32px;flex-wrap:wrap}

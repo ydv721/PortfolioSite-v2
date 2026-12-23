@@ -507,5 +507,3 @@ body{background:var(--blue-50);color:var(--text)}
 }
 .feature-primary .feature-image::after{display:none}
 
-/* A single featured research item uses the full available width. */
-#featured .featured-grid:has(> .feature-card:only-child){grid-template-columns:minmax(0,1fr)}

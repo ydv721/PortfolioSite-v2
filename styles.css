@@ -465,7 +465,6 @@ body{background:var(--blue-50);color:var(--text)}
 /* Compact featured section for desktop menu navigation */
 #featured.section-block{padding:40px 0}
 #featured .section-heading{margin-bottom:22px}
-#featured .section-heading h2{font-size:clamp(2rem,3vw,2.6rem);margin-bottom:8px}
 @media(min-width:761px) and (max-height:800px){.featured-grid .feature-card{min-height:510px}.featured-grid .coming-visual{height:160px;flex-basis:160px}.feature-primary .feature-body{margin-top:160px}.featured-grid .feature-card::after{background:linear-gradient(180deg,transparent 140px,rgba(42,77,106,.88) 180px,rgba(42,77,106,.97) 300px,rgba(42,77,106,.99) 100%)}#featured.section-block{padding:24px 0}#featured .section-heading{margin-bottom:16px}}
 
 @media(min-width:761px) and (max-height:800px){.feature-primary .feature-image,.feature-coming::before{height:220px}}
